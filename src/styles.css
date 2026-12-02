@@ -206,7 +206,7 @@ button.small {
 .chart-row {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .chart-label {
@@ -219,11 +219,11 @@ button.small {
 }
 
 .bar {
-  height: 18px;
-  margin: 2px 0;
+  height: 14px;
+  margin: 1px 0;
   color: #fff;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 11px;
+  line-height: 14px;
   padding-left: 4px;
   box-sizing: border-box;
   min-width: 34px;
@@ -242,4 +242,112 @@ button.small {
   width: 12px;
   height: 12px;
   vertical-align: middle;
+}
+
+.rt {
+  background: #59a14f;
+}
+
+/* ---------- added in version 2 ---------- */
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+input.short {
+  width: 70px;
+}
+
+.with-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a setting the chosen algorithm does not use */
+.settings label.unused {
+  opacity: 0.5;
+}
+
+td.left {
+  text-align: left;
+}
+
+b.best {
+  color: var(--main);
+}
+
+[data-theme="dark"] b.best {
+  color: #8fbdf0;
+}
+
+.export {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+/* playback under the Gantt chart */
+.gantt-row {
+  position: relative;
+}
+
+.block {
+  position: relative;
+}
+
+.future {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--card);
+  opacity: 0.75;
+}
+
+.now {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--error);
+}
+
+.playback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.playback input[type="range"] {
+  flex: 1;
+  min-width: 160px;
+}
+
+.time-label {
+  font-weight: bold;
+  min-width: 56px;
+}
+
+.state {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  background: var(--head);
+  border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+  .chart-label {
+    width: 120px;
+    font-size: 12px;
+  }
+  .averages, .state {
+    gap: 10px;
+  }
 }

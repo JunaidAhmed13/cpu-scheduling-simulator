@@ -93,6 +93,8 @@ function buildResult(procs, gantt) {
 
   const n = rows.length;
   const sum = (field) => rows.reduce((total, r) => total + r[field], 0);
+  const totalTime = gantt[gantt.length - 1].end;
+  const busy = sum("burst"); // time the CPU spent running processes (not idle, not CS)
   return {
     gantt: gantt,
     rows: rows,
@@ -100,13 +102,15 @@ function buildResult(procs, gantt) {
     avgTurnaround: sum("turnaround") / n,
     avgResponse: sum("response") / n,
     switches: countSwitches(gantt),
-    totalTime: gantt[gantt.length - 1].end,
+    totalTime: totalTime,
+    utilization: (busy / totalTime) * 100, // CPU utilisation in %
+    throughput: n / totalTime, // processes finished per time unit
   };
 }
 
-// ---------- non-preemptive algorithms (FCFS, SJF, Priority) ----------
+// ---------- non-preemptive algorithms (FCFS, SJF, LJF, HRRN, Priority) ----------
 // Once a process gets the CPU it runs until it finishes.
-// key decides which ready process goes next.
+// key(p, time) decides which ready process goes next (smaller key wins).
 function nonPreemptive(processes, csTime, key) {
   const procs = copyProcesses(processes);
   const gantt = [];
@@ -127,7 +131,8 @@ function nonPreemptive(processes, csTime, key) {
       continue;
     }
 
-    const p = pickBest(ready, key);
+    const now = time;
+    const p = pickBest(ready, (x) => key(x, now));
     time = contextSwitch(gantt, lastId, p.id, time, csTime);
 
     p.start = time;
@@ -141,7 +146,7 @@ function nonPreemptive(processes, csTime, key) {
   return buildResult(procs, gantt);
 }
 
-// ---------- preemptive algorithms (SRTF, Preemptive Priority) ----------
+// ---------- preemptive algorithms (SRTF, LRTF, Preemptive Priority, Priority with aging) ----------
 // Every time unit we check again which ready process should have the CPU,
 // so a newly arrived process can take the CPU away from the running one.
 function preemptive(processes, csTime, key) {
@@ -161,7 +166,8 @@ function preemptive(processes, csTime, key) {
       continue;
     }
 
-    const p = pickBest(ready, key);
+    const now = time;
+    const p = pickBest(ready, (x) => key(x, now));
     time = contextSwitch(gantt, lastId, p.id, time, csTime);
 
     if (p.start === -1) p.start = time;
@@ -177,7 +183,7 @@ function preemptive(processes, csTime, key) {
   return buildResult(procs, gantt);
 }
 
-// ---------- the six algorithms ----------
+// ---------- the six main algorithms ----------
 
 // First Come First Served: earliest arrival first
 export function fcfs(processes, csTime = 0) {
@@ -257,12 +263,125 @@ export function roundRobin(processes, quantum, csTime = 0) {
   return buildResult(procs, gantt);
 }
 
+// ---------- extra algorithms ----------
+
+// Longest Job First (non-preemptive): largest burst first
+export function ljf(processes, csTime = 0) {
+  return nonPreemptive(processes, csTime, (p) => -p.burst);
+}
+
+// Longest Remaining Time First (preemptive LJF): largest remaining time first
+export function lrtf(processes, csTime = 0) {
+  return preemptive(processes, csTime, (p) => -p.remaining);
+}
+
+// Highest Response Ratio Next (non-preemptive):
+// response ratio = (time waited so far + burst) / burst, highest ratio goes first.
+// A long job's ratio keeps growing while it waits, so it cannot starve.
+export function hrrn(processes, csTime = 0) {
+  return nonPreemptive(processes, csTime, (p, time) => -((time - p.arrival + p.burst) / p.burst));
+}
+
+// Priority (preemptive) with aging: for every `aging` time units a process has spent
+// waiting in total, its priority number goes down by 1 (so its priority goes up).
+// waited so far = time since arrival - time it has already run.
+export function priorityAging(processes, aging = 5, csTime = 0) {
+  return preemptive(processes, csTime, (p, time) => {
+    const waited = time - p.arrival - (p.burst - p.remaining);
+    return p.priority - Math.floor(waited / aging);
+  });
+}
+
+// Multilevel Feedback Queue with three queues:
+//   Q0: Round Robin, quantum q      (every new process starts here)
+//   Q1: Round Robin, quantum 2q     (a process that used its whole slice in Q0 moves here)
+//   Q2: FCFS                        (a process that used its whole slice in Q1 moves here)
+// A lower queue runs only when all higher queues are empty. If a process arrives in a
+// higher queue while a lower-queue process is running, the running process is preempted
+// and goes back to the end of its own queue (it is not moved down).
+export function mlfq(processes, quantum, csTime = 0) {
+  const procs = copyProcesses(processes);
+  const order = [...procs].sort(tieBreak);
+  const queues = [[], [], []];
+  const slices = [quantum, 2 * quantum, Infinity];
+  const gantt = [];
+  let time = 0;
+  let done = 0;
+  let next = 0;
+  let lastId = null;
+  let current = null; // process on the CPU
+  let used = 0; // time units used by `current` in its present slice
+
+  function addArrivals() {
+    while (next < order.length && order[next].arrival <= time) {
+      order[next].level = 0;
+      queues[0].push(order[next]);
+      next++;
+    }
+  }
+
+  addArrivals();
+  while (done < procs.length) {
+    // a process waiting in a higher queue takes the CPU from the running one
+    if (current && queues.slice(0, current.level).some((q) => q.length > 0)) {
+      queues[current.level].push(current);
+      current = null;
+    }
+
+    if (!current) {
+      const level = queues.findIndex((q) => q.length > 0);
+      if (level === -1) {
+        // nothing ready: CPU idle until the next arrival
+        addBlock(gantt, "IDLE", time, order[next].arrival);
+        time = order[next].arrival;
+        lastId = null;
+        addArrivals();
+        continue;
+      }
+      current = queues[level].shift();
+      used = 0;
+      time = contextSwitch(gantt, lastId, current.id, time, csTime);
+      addArrivals(); // processes that arrived during the context switch
+    }
+
+    const p = current;
+    if (p.start === -1) p.start = time;
+    addBlock(gantt, p.id, time, time + 1); // run for one time unit
+    time++;
+    p.remaining--;
+    used++;
+    lastId = p.id;
+    addArrivals(); // new arrivals join before a process that is moved down
+
+    if (p.remaining === 0) {
+      p.completion = time;
+      done++;
+      current = null;
+    } else if (used === slices[p.level]) {
+      p.level++; // used its whole slice: move down one queue
+      queues[p.level].push(p);
+      current = null;
+    }
+  }
+  return buildResult(procs, gantt);
+}
+
 // list used by the GUI for the drop-down and the comparison
+// o = { quantum, csTime, aging }
 export const ALGORITHMS = [
-  { key: "fcfs", name: "FCFS", run: (procs, q, cs) => fcfs(procs, cs) },
-  { key: "sjf", name: "SJF (non-preemptive)", run: (procs, q, cs) => sjf(procs, cs) },
-  { key: "srtf", name: "SRTF (preemptive SJF)", run: (procs, q, cs) => srtf(procs, cs) },
-  { key: "rr", name: "Round Robin", run: (procs, q, cs) => roundRobin(procs, q, cs) },
-  { key: "pnp", name: "Priority (non-preemptive)", run: (procs, q, cs) => priorityNP(procs, cs) },
-  { key: "pp", name: "Priority (preemptive)", run: (procs, q, cs) => priorityP(procs, cs) },
+  { key: "fcfs", name: "FCFS", run: (procs, o) => fcfs(procs, o.csTime) },
+  { key: "sjf", name: "SJF (non-preemptive)", run: (procs, o) => sjf(procs, o.csTime) },
+  { key: "srtf", name: "SRTF (preemptive SJF)", run: (procs, o) => srtf(procs, o.csTime) },
+  { key: "ljf", name: "LJF (non-preemptive)", run: (procs, o) => ljf(procs, o.csTime) },
+  { key: "lrtf", name: "LRTF (preemptive LJF)", run: (procs, o) => lrtf(procs, o.csTime) },
+  { key: "hrrn", name: "HRRN", run: (procs, o) => hrrn(procs, o.csTime) },
+  { key: "rr", name: "Round Robin", run: (procs, o) => roundRobin(procs, o.quantum, o.csTime) },
+  { key: "pnp", name: "Priority (non-preemptive)", run: (procs, o) => priorityNP(procs, o.csTime) },
+  { key: "pp", name: "Priority (preemptive)", run: (procs, o) => priorityP(procs, o.csTime) },
+  { key: "page", name: "Priority with aging", run: (procs, o) => priorityAging(procs, o.aging, o.csTime) },
+  { key: "mlfq", name: "MLFQ (3 queues)", run: (procs, o) => mlfq(procs, o.quantum, o.csTime) },
 ];
+
+// algorithms that use the time quantum / aging interval (so the GUI can show the right settings)
+export const USES_QUANTUM = ["rr", "mlfq"];
+export const USES_AGING = ["page"];
