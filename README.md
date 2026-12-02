@@ -16,14 +16,23 @@ It simulates these CPU scheduling algorithms:
 - FCFS (First Come First Served)
 - SJF (Shortest Job First, non-preemptive)
 - SRTF (Shortest Remaining Time First, the preemptive form of SJF)
+- LJF (Longest Job First) and LRTF (Longest Remaining Time First)
+- HRRN (Highest Response Ratio Next)
 - Round Robin (with a time quantum you choose)
 - Priority, both non-preemptive and preemptive (lower number = higher priority)
+- Priority with aging (a waiting process gains priority, so it cannot starve)
+- MLFQ, a multilevel feedback queue with three levels (quantum q, quantum 2q, then FCFS)
 
-For each run it shows a Gantt chart and the completion, turnaround, waiting and response time of every process, along with the averages and the number of context switches. **Compare all algorithms** runs all six on the same input and draws a bar chart.
+For each run it shows a Gantt chart and the completion, turnaround, waiting and response time of every process, along with the averages, the number of context switches, the CPU utilisation and the throughput. **Compare all algorithms** runs all eleven on the same input and draws a bar chart.
 
-**Our own feature:** you can set a *context switch time*. Each time the CPU moves from one process to a different one, that much time is added and appears as a `CS` block on the Gantt chart, so you can see how the overhead raises waiting and turnaround times (most of all in Round Robin).
+Other features:
 
-The page also has a dark/light mode button.
+- **Context switch time** (our own feature): each time the CPU moves from one process to a different one, that much time is added and appears as a `CS` block on the Gantt chart, so you can see how the overhead raises waiting and turnaround times (most of all in Round Robin).
+- **Step-by-step playback:** play the schedule one time unit at a time and see which process has the CPU, which are waiting and which have finished.
+- **Export:** save the results or the comparison as a CSV file, and the Gantt chart as a PNG image.
+- **Random input** button and a slider for the time quantum.
+- Input checking: every box must hold a whole number in range; the results update as soon as the input changes.
+- Dark/light mode.
 
 ## How to run
 
@@ -49,4 +58,4 @@ npm test
 | `src/scheduler.js` | All the scheduling algorithms and the time calculations |
 | `src/App.jsx` | The GUI: input table, settings, Gantt chart, results and comparison |
 | `src/styles.css` | Page styling |
-| `tests/check.mjs` | 14 test cases that compare the simulator with answers we worked out by hand |
+| `tests/check.mjs` | 25 test cases that compare the simulator with answers we worked out by hand |

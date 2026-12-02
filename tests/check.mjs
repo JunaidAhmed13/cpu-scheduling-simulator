@@ -1,6 +1,6 @@
 // check.mjs - compares the simulator with answers we worked out by hand.
 // Run with:  npm test
-import { fcfs, sjf, srtf, roundRobin, priorityNP, priorityP } from "../src/scheduler.js";
+import { fcfs, sjf, srtf, roundRobin, priorityNP, priorityP, ljf, lrtf, hrrn, priorityAging, mlfq } from "../src/scheduler.js";
 
 // Test set A (4 processes, used in the report)
 const setA = [
@@ -16,6 +16,20 @@ const setB = [
   { id: "P2", arrival: 5, burst: 2, priority: 1 },
   { id: "P3", arrival: 5, burst: 2, priority: 1 },
   { id: "P4", arrival: 6, burst: 1, priority: 3 },
+];
+
+// Test set C (HRRN and SJF choose differently at time 3)
+const setC = [
+  { id: "P1", arrival: 0, burst: 3, priority: 1 },
+  { id: "P2", arrival: 1, burst: 6, priority: 1 },
+  { id: "P3", arrival: 3, burst: 2, priority: 1 },
+  { id: "P4", arrival: 5, burst: 1, priority: 1 },
+];
+
+// Test set D (MLFQ preemption by a new arrival)
+const setD = [
+  { id: "P1", arrival: 0, burst: 10, priority: 1 },
+  { id: "P2", arrival: 5, burst: 2, priority: 1 },
 ];
 
 // gantt chart as text, e.g. "P1 0-5 | P2 5-8"
@@ -45,6 +59,31 @@ const tests = [
   ["B RR q=2", roundRobin(setB, 2), "P1 0-3 | IDLE 3-5 | P2 5-7 | P3 7-9 | P4 9-10", 1.25, 3.25, 1.25, 2],
   ["B Priority NP", priorityNP(setB), "P1 0-3 | IDLE 3-5 | P2 5-7 | P3 7-9 | P4 9-10", 1.25, 3.25, 1.25, 2],
   ["B Priority P", priorityP(setB), "P1 0-3 | IDLE 3-5 | P2 5-7 | P3 7-9 | P4 9-10", 1.25, 3.25, 1.25, 2],
+
+  // extra algorithms on set A
+  ["A LJF", ljf(setA), "P1 0-5 | P3 5-13 | P4 13-19 | P2 19-22", 7.75, 13.25, 7.75, 3],
+  ["A LRTF", lrtf(setA),
+    "P1 0-2 | P3 2-5 | P4 5-6 | P3 6-7 | P4 7-8 | P3 8-9 | P4 9-10 | P1 10-11 | P2 11-12 | P3 12-13 | P4 13-14 | P1 14-15 | P2 15-16 | P3 16-17 | P4 17-18 | P1 18-19 | P2 19-20 | P3 20-21 | P4 21-22",
+    13.5, 19.0, 3.0, 18],
+  ["A HRRN", hrrn(setA), "P1 0-5 | P2 5-8 | P4 8-14 | P3 14-22", 5.25, 10.75, 5.25, 3],
+  ["A Priority aging=5", priorityAging(setA, 5),
+    "P1 0-1 | P2 1-2 | P3 2-7 | P2 7-9 | P3 9-11 | P1 11-14 | P3 14-15 | P1 15-16 | P4 16-22", 8.5, 14.0, 3.25, 8],
+  ["A MLFQ q=2", mlfq(setA, 2),
+    "P1 0-2 | P2 2-4 | P3 4-6 | P4 6-8 | P1 8-11 | P2 11-12 | P3 12-16 | P4 16-20 | P3 20-22", 9.25, 14.75, 1.5, 8],
+
+  // set C: HRRN picks the long waiting job P2 at time 3, where SJF would pick P3
+  ["C HRRN", hrrn(setC), "P1 0-3 | P2 3-9 | P4 9-10 | P3 10-12", 3.25, 6.25, 3.25, 3],
+  ["C SJF", sjf(setC), "P1 0-3 | P3 3-5 | P4 5-6 | P2 6-12", 1.25, 4.25, 1.25, 3],
+
+  // set D: P2 arrives in the top MLFQ queue and preempts P1, which is running in the second queue
+  ["D MLFQ q=2", mlfq(setD, 2), "P1 0-5 | P2 5-7 | P1 7-12", 1.0, 7.0, 0.0, 2],
+];
+
+// CPU utilisation (%) and throughput: [name, result, utilisation, throughput]
+const metricTests = [
+  ["A FCFS utilisation", fcfs(setA), 100, 4 / 22],
+  ["A FCFS cs=1 utilisation", fcfs(setA, 1), 88, 4 / 25],
+  ["B FCFS utilisation (idle 3-5)", fcfs(setB), 80, 4 / 10],
 ];
 
 let passed = 0;
@@ -58,4 +97,12 @@ for (const [name, r, gantt, wt, tat, rt, cs] of tests) {
     console.log("   got WT, TAT, RT, CS:", r.avgWaiting, r.avgTurnaround, r.avgResponse, r.switches);
   }
 }
-console.log(`\n${passed} of ${tests.length} tests passed`);
+for (const [name, r, util, thr] of metricTests) {
+  const ok = Math.abs(r.utilization - util) < 1e-9 && Math.abs(r.throughput - thr) < 1e-9;
+  if (ok) passed++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
+  if (!ok) console.log("   got utilisation, throughput:", r.utilization, r.throughput);
+}
+const total = tests.length + metricTests.length;
+console.log(`\n${passed} of ${total} tests passed`);
+if (passed !== total) process.exit(1);
