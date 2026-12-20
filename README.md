@@ -9,6 +9,8 @@ Group members:
 
 **Live version (no install needed):** https://junaidahmed13.github.io/cpu-scheduling-simulator/
 
+**Second copy on Vercel:** https://cpu-scheduling-simulator-steel-eta.vercel.app
+
 ## What it does
 
 It simulates these CPU scheduling algorithms:
@@ -56,6 +58,8 @@ npm test
 | File | What it has |
 |---|---|
 | `src/scheduler.js` | All the scheduling algorithms and the time calculations |
-| `src/App.jsx` | The GUI: input table, settings, Gantt chart, results and comparison |
-| `src/styles.css` | Page styling |
+| `src/App.jsx` | Holds the input state, runs the chosen algorithm and lays out the page |
+| `src/utils/ui.js` | Input checks, sample input, process colours, CSV and PNG export |
+| `src/components/` | ProcessPanel, SettingsPanel, ResultCard, GanttChart and ComparisonCard |
+| `src/styles.css` | Page styling, light and dark mode |
 | `tests/check.mjs` | 25 test cases that compare the simulator with answers we worked out by hand |
