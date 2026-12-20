@@ -1,0 +1,6 @@
+# Test set B - idle gap from 3 to 5, P2 and P3 tie on everything
+# PID  Arrival  Burst  Priority
+P1     0        3      2
+P2     5        2      1
+P3     5        2      1
+P4     6        1      3

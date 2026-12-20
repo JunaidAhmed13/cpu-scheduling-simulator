@@ -1,0 +1,6 @@
+# Test set C - HRRN and SJF choose differently at time 3
+# PID  Arrival  Burst  Priority
+P1     0        3      1
+P2     1        6      1
+P3     3        2      1
+P4     5        1      1

@@ -1,0 +1,6 @@
+# Test set A - 4 processes (used in the report)
+# PID  Arrival  Burst  Priority
+P1     0        5      3
+P2     1        3      2
+P3     2        8      1
+P4     3        6      4

@@ -1,0 +1,4 @@
+# Test set D - MLFQ preemption by a new arrival
+# PID  Arrival  Burst  Priority
+P1     0        10     1
+P2     5        2      1

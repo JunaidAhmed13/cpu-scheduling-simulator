@@ -53,6 +53,20 @@ To check the simulator against our hand-worked answers:
 npm test
 ```
 
+## C++ version (Linux terminal)
+
+The `cpp/` folder has the same 11 algorithms in C++17, with a terminal Gantt chart, a keyboard menu and a
+`--compare` mode that runs each algorithm in its own child process with `fork()` and `waitpid()`.
+We built and tested it on Ubuntu 26.04 in VMware. It passes the same 25 checks.
+
+```
+cd cpp
+make && make test
+./scheduler --file samples/setA.txt --algo rr --quantum 2 --cs 1
+```
+
+See `cpp/README.md` for all options.
+
 ## Files
 
 | File | What it has |
@@ -63,3 +77,4 @@ npm test
 | `src/components/` | ProcessPanel, SettingsPanel, ResultCard, GanttChart and ComparisonCard |
 | `src/styles.css` | Page styling, light and dark mode |
 | `tests/check.mjs` | 25 test cases that compare the simulator with answers we worked out by hand |
+| `cpp/` | C++ terminal version: Makefile, src, include, tests, samples |

@@ -5,3 +5,7 @@ dist
 
 .vercel
 .env*
+
+*.o
+cpp/scheduler
+cpp/test_runner
