@@ -9,7 +9,7 @@ Group members:
 
 **Live version (no install needed):** https://junaidahmed13.github.io/cpu-scheduling-simulator/
 
-**Second copy on Vercel:** https://cpu-scheduling-simulator-steel-eta.vercel.app
+**Second copy on Vercel:** https://os-cpusim.vercel.app
 
 ## What it does
 
