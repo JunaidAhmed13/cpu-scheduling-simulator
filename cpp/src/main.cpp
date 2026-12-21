@@ -244,11 +244,11 @@ static void loadFile(std::vector<Process>& procs) {
 // menu 4: choose an algorithm from the list
 static int chooseAlgorithm(int current) {
     for (size_t i = 0; i < algorithms().size(); i++) {
-        std::cout << (i < 9 ? "   " : "  ") << i + 1 << ". " << algorithms()[i].name;
+        std::cout << "   " << i + 1 << ". " << algorithms()[i].name;
         if ((int)i == current) std::cout << "   <- current";
         std::cout << "\n";
     }
-    int choice = askNumber("Algorithm number (1-11): ", 1, 11) - 1;
+    int choice = askNumber("Algorithm number (1-7): ", 1, 7) - 1;
     std::cout << green("Selected: " + algorithms()[choice].name) << "\n";
     return choice;
 }
@@ -271,17 +271,16 @@ static void waitForEnter() {
 static void printMenu(const std::vector<Process>& procs, const Options& o, int algo) {
     std::cout << "\n" << bold("MAIN MENU") << "   processes: " << procs.size()
               << " | algorithm: " << algorithms()[algo].name << " | quantum: " << o.quantum
-              << " | aging: " << o.aging << " | context switch: " << o.csTime << "\n"
+              << " | context switch: " << o.csTime << "\n"
               << "   1. Add processes from keyboard\n"
               << "   2. Load a sample file\n"
               << "   3. Show processes\n"
               << "   4. Choose algorithm\n"
               << "   5. Set time quantum\n"
-              << "   6. Set aging interval\n"
-              << "   7. Set context switch time\n"
-              << "   8. Run selected algorithm\n"
-              << "   9. Compare all 11 algorithms (fork + waitpid)\n"
-              << "  10. Clear all processes\n"
+              << "   6. Set context switch time\n"
+              << "   7. Run selected algorithm\n"
+              << "   8. Compare all 7 algorithms (fork + waitpid)\n"
+              << "   9. Clear all processes\n"
               << "   0. Quit\n";
 }
 
@@ -291,7 +290,7 @@ static void interactive(std::vector<Process> procs, Options o) {
     printHeader();
     while (true) {
         printMenu(procs, o, algo);
-        int choice = askNumber("Choice: ", 0, 10);
+        int choice = askNumber("Choice: ", 0, 9);
         if (choice == 0) {
             std::cout << "Goodbye.\n";
             return;
@@ -309,16 +308,14 @@ static void interactive(std::vector<Process> procs, Options o) {
         } else if (choice == 5) {
             o.quantum = askNumber("Time quantum (1-100): ", 1, 100);
         } else if (choice == 6) {
-            o.aging = askNumber("Aging interval (1-100): ", 1, 100);
-        } else if (choice == 7) {
             o.csTime = askNumber("Context switch time (0-10): ", 0, 10);
-        } else if (choice == 8) {
+        } else if (choice == 7) {
             if (haveProcesses(procs)) printRun(algorithms()[algo], o, procs, runAlgorithm(algo, procs, o));
             waitForEnter();
-        } else if (choice == 9) {
+        } else if (choice == 8) {
             if (haveProcesses(procs)) compareAll(procs, o);
             waitForEnter();
-        } else if (choice == 10) {
+        } else if (choice == 9) {
             procs.clear();
             std::cout << "All processes removed.\n";
         }
@@ -330,11 +327,10 @@ static void usage() {
     std::cout << "Usage:\n"
               << "  ./scheduler                                   interactive menu\n"
               << "  ./scheduler --file FILE --algo KEY [options]  run one algorithm\n"
-              << "  ./scheduler --file FILE --compare [options]   run all 11 (one child process each)\n"
+              << "  ./scheduler --file FILE --compare [options]   run all 7 (one child process each)\n"
               << "Options:\n"
               << "  --quantum N   time quantum for rr and mlfq (default 2)\n"
               << "  --cs N        context switch time (default 0)\n"
-              << "  --aging N     aging interval for page (default 5)\n"
               << "  --no-color    plain output without colours\n"
               << "  --help        show this help\n"
               << "Algorithm keys:\n";
@@ -390,8 +386,6 @@ int main(int argc, char** argv) {
             o.quantum = flagNumber(i, argc, argv, 1, 100);
         } else if (arg == "--cs") {
             o.csTime = flagNumber(i, argc, argv, 0, 10);
-        } else if (arg == "--aging") {
-            o.aging = flagNumber(i, argc, argv, 1, 100);
         } else if (arg == "--compare") {
             compare = true;
         } else if (arg == "--no-color") {

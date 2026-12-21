@@ -1,4 +1,4 @@
-import { ALGORITHMS, USES_QUANTUM, USES_AGING } from "../scheduler.js";
+import { ALGORITHMS, USES_QUANTUM } from "../scheduler.js";
 import { ALGO_DESCRIPTIONS, wholeNumber } from "../utils/ui.js";
 import { PlayIcon, BarChartIcon } from "./Icons.jsx";
 
@@ -7,8 +7,6 @@ export default function SettingsPanel({
   onAlgoChange,
   quantum,
   onQuantumChange,
-  aging,
-  onAgingChange,
   csTime,
   onCsTimeChange,
   view,
@@ -17,11 +15,9 @@ export default function SettingsPanel({
   error,
   hasView,
   maxQuantum,
-  maxAging,
   maxCs,
 }) {
   const usesQuantum = USES_QUANTUM.includes(algo) || view === "compare";
-  const usesAging = USES_AGING.includes(algo) || view === "compare";
   const sliderValue = Math.min(10, Math.max(1, wholeNumber(quantum) || 1));
 
   return (
@@ -51,7 +47,7 @@ export default function SettingsPanel({
         </div>
 
         <div className="params-grid">
-          <div className={`field param-full${usesQuantum ? "" : " field-unused"}`}>
+          <div className={`field${usesQuantum ? "" : " field-unused"}`}>
             <label htmlFor="quantum-input" className="field-label">
               <span>Time quantum (RR, MLFQ)</span>
               {!usesQuantum && <span className="field-tag">Unused</span>}
@@ -76,22 +72,6 @@ export default function SettingsPanel({
               />
             </div>
             <p className="field-hint">Range 1 to {maxQuantum} (slider 1–10)</p>
-          </div>
-
-          <div className={`field${usesAging ? "" : " field-unused"}`}>
-            <label htmlFor="aging-input" className="field-label">
-              <span>Aging interval</span>
-              {!usesAging && <span className="field-tag">Unused</span>}
-            </label>
-            <input
-              id="aging-input"
-              className="num-input"
-              style={{ width: "100%" }}
-              value={aging}
-              inputMode="numeric"
-              onChange={(e) => onAgingChange(e.target.value)}
-            />
-            <p className="field-hint">1–{maxAging}</p>
           </div>
 
           <div className="field">
@@ -137,7 +117,7 @@ export default function SettingsPanel({
             <p className="helper-note">Results update live as you edit inputs.</p>
           ) : (
             <p className="helper-note">
-              Choose an algorithm, then run or compare all 11.
+              Choose an algorithm, then run or compare all 7.
             </p>
           )}
         </div>

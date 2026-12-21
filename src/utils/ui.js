@@ -12,7 +12,6 @@ export const MAX_ARRIVAL = 500;
 export const MAX_BURST = 100;
 export const MAX_QUANTUM = 50;
 export const MAX_CS = 10;
-export const MAX_AGING = 100;
 
 export const GROUP_MEMBERS = [
   { name: "Muhammad Sadiq Aslam Khan", roll: "01-134242-091" },
@@ -24,13 +23,9 @@ export const ALGO_DESCRIPTIONS = {
   fcfs: "Non-preemptive. Runs the ready process with the earliest arrival time.",
   sjf: "Non-preemptive. Runs the ready process with the smallest burst time.",
   srtf: "Preemptive. Selects the ready process with the smallest remaining time each unit.",
-  ljf: "Non-preemptive. Runs the ready process with the largest burst time.",
-  lrtf: "Preemptive. Selects the ready process with the largest remaining time each unit.",
-  hrrn: "Non-preemptive. Picks the highest response ratio (waited + burst) / burst to prevent starvation.",
   rr: "Preemptive. Gives each process up to quantum time units, then moves it to the back of the queue.",
   pnp: "Non-preemptive. Runs the ready process with the lowest priority number.",
   pp: "Preemptive. Selects the ready process with the lowest priority number each unit.",
-  page: "Preemptive priority. Waiting lowers a process priority number by 1 per aging interval.",
   mlfq: "Three queues: Q0 (RR, q), Q1 (RR, 2q), Q2 (FCFS). Higher queues preempt lower ones.",
 };
 
@@ -132,7 +127,7 @@ export function wholeNumber(text, allowNegative = false) {
 }
 
 // Check the input; returns { procs, opts } or { error }.
-export function readInput(rows, quantum, csTime, aging) {
+export function readInput(rows, quantum, csTime) {
   if (rows.length === 0) return { error: "Add at least one process." };
   if (rows.length > MAX_PROCESSES) return { error: `At most ${MAX_PROCESSES} processes.` };
   const procs = [];
@@ -150,11 +145,9 @@ export function readInput(rows, quantum, csTime, aging) {
   }
   const q = wholeNumber(quantum);
   const cs = wholeNumber(csTime);
-  const ag = wholeNumber(aging);
   if (isNaN(q) || q < 1 || q > MAX_QUANTUM) return { error: `Time quantum must be a whole number from 1 to ${MAX_QUANTUM}.` };
   if (isNaN(cs) || cs > MAX_CS) return { error: `Context switch time must be a whole number from 0 to ${MAX_CS}.` };
-  if (isNaN(ag) || ag < 1 || ag > MAX_AGING) return { error: `Aging interval must be a whole number from 1 to ${MAX_AGING}.` };
-  return { procs, opts: { quantum: q, csTime: cs, aging: ag } };
+  return { procs, opts: { quantum: q, csTime: cs } };
 }
 
 // Random processes for quick testing (4-6 processes, P1 arrives at 0).

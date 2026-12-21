@@ -13,19 +13,17 @@ Group members:
 
 ## What it does
 
-It simulates these CPU scheduling algorithms:
+It simulates these 7 CPU scheduling algorithms studied in CSC 320:
 
 - FCFS (First Come First Served)
 - SJF (Shortest Job First, non-preemptive)
 - SRTF (Shortest Remaining Time First, the preemptive form of SJF)
-- LJF (Longest Job First) and LRTF (Longest Remaining Time First)
-- HRRN (Highest Response Ratio Next)
 - Round Robin (with a time quantum you choose)
-- Priority, both non-preemptive and preemptive (lower number = higher priority)
-- Priority with aging (a waiting process gains priority, so it cannot starve)
+- Priority (non-preemptive, lower number = higher priority)
+- Priority (preemptive, lower number = higher priority)
 - MLFQ, a multilevel feedback queue with three levels (quantum q, quantum 2q, then FCFS)
 
-For each run it shows a Gantt chart and the completion, turnaround, waiting and response time of every process, along with the averages, the number of context switches, the CPU utilisation and the throughput. **Compare all algorithms** runs all eleven on the same input and draws a bar chart.
+For each run it shows a Gantt chart and the completion, turnaround, waiting and response time of every process, along with the averages, the number of context switches, the CPU utilisation and the throughput. **Compare all algorithms** runs all seven on the same input and draws a bar chart.
 
 Other features:
 
@@ -55,9 +53,9 @@ npm test
 
 ## C++ version (Linux terminal)
 
-The `cpp/` folder has the same 11 algorithms in C++17, with a terminal Gantt chart, a keyboard menu and a
+The `cpp/` folder has a C++17 terminal version with a terminal Gantt chart, a keyboard menu and a
 `--compare` mode that runs each algorithm in its own child process with `fork()` and `waitpid()`.
-We built and tested it on Ubuntu 26.04 in VMware. It passes the same 25 checks.
+We built and tested it on Ubuntu 26.04 in VMware.
 
 ```
 cd cpp
@@ -76,5 +74,5 @@ See `cpp/README.md` for all options.
 | `src/utils/ui.js` | Input checks, sample input, process colours, CSV and PNG export |
 | `src/components/` | ProcessPanel, SettingsPanel, ResultCard, GanttChart and ComparisonCard |
 | `src/styles.css` | Page styling, light and dark mode |
-| `tests/check.mjs` | 25 test cases that compare the simulator with answers we worked out by hand |
+| `tests/check.mjs` | 20 test cases that compare the simulator with answers we worked out by hand |
 | `cpp/` | C++ terminal version: Makefile, src, include, tests, samples |

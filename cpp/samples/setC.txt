@@ -1,4 +1,4 @@
-# Test set C - HRRN and SJF choose differently at time 3
+# Test set C - SJF chooses the shorter job P3 at time 3
 # PID  Arrival  Burst  Priority
 P1     0        3      1
 P2     1        6      1

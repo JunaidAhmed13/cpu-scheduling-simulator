@@ -108,7 +108,7 @@ function buildResult(procs, gantt) {
   };
 }
 
-// ---------- non-preemptive algorithms (FCFS, SJF, LJF, HRRN, Priority) ----------
+// ---------- non-preemptive algorithms (FCFS, SJF, Priority) ----------
 // Once a process gets the CPU it runs until it finishes.
 // key(p, time) decides which ready process goes next (smaller key wins).
 function nonPreemptive(processes, csTime, key) {
@@ -146,7 +146,7 @@ function nonPreemptive(processes, csTime, key) {
   return buildResult(procs, gantt);
 }
 
-// ---------- preemptive algorithms (SRTF, LRTF, Preemptive Priority, Priority with aging) ----------
+// ---------- preemptive algorithms (SRTF, Preemptive Priority) ----------
 // Every time unit we check again which ready process should have the CPU,
 // so a newly arrived process can take the CPU away from the running one.
 function preemptive(processes, csTime, key) {
@@ -183,7 +183,7 @@ function preemptive(processes, csTime, key) {
   return buildResult(procs, gantt);
 }
 
-// ---------- the six main algorithms ----------
+// ---------- the seven algorithms ----------
 
 // First Come First Served: earliest arrival first
 export function fcfs(processes, csTime = 0) {
@@ -263,35 +263,6 @@ export function roundRobin(processes, quantum, csTime = 0) {
   return buildResult(procs, gantt);
 }
 
-// ---------- extra algorithms ----------
-
-// Longest Job First (non-preemptive): largest burst first
-export function ljf(processes, csTime = 0) {
-  return nonPreemptive(processes, csTime, (p) => -p.burst);
-}
-
-// Longest Remaining Time First (preemptive LJF): largest remaining time first
-export function lrtf(processes, csTime = 0) {
-  return preemptive(processes, csTime, (p) => -p.remaining);
-}
-
-// Highest Response Ratio Next (non-preemptive):
-// response ratio = (time waited so far + burst) / burst, highest ratio goes first.
-// A long job's ratio keeps growing while it waits, so it cannot starve.
-export function hrrn(processes, csTime = 0) {
-  return nonPreemptive(processes, csTime, (p, time) => -((time - p.arrival + p.burst) / p.burst));
-}
-
-// Priority (preemptive) with aging: for every `aging` time units a process has spent
-// waiting in total, its priority number goes down by 1 (so its priority goes up).
-// waited so far = time since arrival - time it has already run.
-export function priorityAging(processes, aging = 5, csTime = 0) {
-  return preemptive(processes, csTime, (p, time) => {
-    const waited = time - p.arrival - (p.burst - p.remaining);
-    return p.priority - Math.floor(waited / aging);
-  });
-}
-
 // Multilevel Feedback Queue with three queues:
 //   Q0: Round Robin, quantum q      (every new process starts here)
 //   Q1: Round Robin, quantum 2q     (a process that used its whole slice in Q0 moves here)
@@ -367,21 +338,16 @@ export function mlfq(processes, quantum, csTime = 0) {
 }
 
 // list used by the GUI for the drop-down and the comparison
-// o = { quantum, csTime, aging }
+// o = { quantum, csTime }
 export const ALGORITHMS = [
   { key: "fcfs", name: "FCFS", run: (procs, o) => fcfs(procs, o.csTime) },
   { key: "sjf", name: "SJF (non-preemptive)", run: (procs, o) => sjf(procs, o.csTime) },
   { key: "srtf", name: "SRTF (preemptive SJF)", run: (procs, o) => srtf(procs, o.csTime) },
-  { key: "ljf", name: "LJF (non-preemptive)", run: (procs, o) => ljf(procs, o.csTime) },
-  { key: "lrtf", name: "LRTF (preemptive LJF)", run: (procs, o) => lrtf(procs, o.csTime) },
-  { key: "hrrn", name: "HRRN", run: (procs, o) => hrrn(procs, o.csTime) },
   { key: "rr", name: "Round Robin", run: (procs, o) => roundRobin(procs, o.quantum, o.csTime) },
   { key: "pnp", name: "Priority (non-preemptive)", run: (procs, o) => priorityNP(procs, o.csTime) },
   { key: "pp", name: "Priority (preemptive)", run: (procs, o) => priorityP(procs, o.csTime) },
-  { key: "page", name: "Priority with aging", run: (procs, o) => priorityAging(procs, o.aging, o.csTime) },
   { key: "mlfq", name: "MLFQ (3 queues)", run: (procs, o) => mlfq(procs, o.quantum, o.csTime) },
 ];
 
-// algorithms that use the time quantum / aging interval (so the GUI can show the right settings)
+// algorithms that use the time quantum (so the GUI can show the right settings)
 export const USES_QUANTUM = ["rr", "mlfq"];
-export const USES_AGING = ["page"];

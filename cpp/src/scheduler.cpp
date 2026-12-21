@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <climits>
-#include <cmath>
 #include <deque>
 #include <fstream>
 #include <set>
@@ -30,11 +29,7 @@ enum Rule {
     BY_ARRIVAL,
     BY_BURST,
     BY_REMAINING,
-    BY_PRIORITY,
-    BY_LONGEST_BURST,
-    BY_LONGEST_REMAINING,
-    BY_RESPONSE_RATIO,
-    BY_AGED_PRIORITY
+    BY_PRIORITY
 };
 
 // copy the input so it is never changed
@@ -76,34 +71,26 @@ static bool comesFirst(const Work& a, const Work& b) {
 }
 
 // value of a process for the given rule (smaller is better)
-static double valueOf(const Work& p, Rule rule, int time, int aging) {
+static int valueOf(const Work& p, Rule rule) {
     switch (rule) {
         case BY_ARRIVAL: return p.arrival;
         case BY_BURST: return p.burst;
         case BY_REMAINING: return p.remaining;
         case BY_PRIORITY: return p.priority;
-        case BY_LONGEST_BURST: return -p.burst;
-        case BY_LONGEST_REMAINING: return -p.remaining;
-        case BY_RESPONSE_RATIO: {
-            // ratio = (waited + burst) / burst, highest ratio wins
-            double ratio = (double)(time - p.arrival + p.burst) / p.burst;
-            return -ratio;
-        }
-        case BY_AGED_PRIORITY: {
-            // priority number goes down by 1 for every `aging` units waited
-            int waited = time - p.arrival - (p.burst - p.remaining);
-            return p.priority - std::floor((double)waited / aging);
-        }
     }
     return 0;
 }
 
 // pick the ready process with the smallest value
-static Work* pickBest(const std::vector<Work*>& ready, Rule rule, int time, int aging) {
+static Work* pickBest(const std::vector<Work*>& ready, Rule rule) {
     Work* best = ready[0];
+    int bestVal = valueOf(*best, rule);
     for (size_t i = 1; i < ready.size(); i++) {
-        double diff = valueOf(*ready[i], rule, time, aging) - valueOf(*best, rule, time, aging);
-        if (diff < 0 || (diff == 0 && comesFirst(*ready[i], *best))) best = ready[i];
+        int val = valueOf(*ready[i], rule);
+        if (val < bestVal || (val == bestVal && comesFirst(*ready[i], *best))) {
+            best = ready[i];
+            bestVal = val;
+        }
     }
     return best;
 }
@@ -203,7 +190,7 @@ static Result nonPreemptive(const std::vector<Process>& input, int csTime, Rule 
             lastId = "";
             continue;
         }
-        Work* p = pickBest(ready, rule, time, 1);
+        Work* p = pickBest(ready, rule);
         time = contextSwitch(gantt, lastId, p->id, time, csTime);
         p->start = time;
         addBlock(gantt, p->id, time, time + p->burst);
@@ -217,7 +204,7 @@ static Result nonPreemptive(const std::vector<Process>& input, int csTime, Rule 
 }
 
 // preemptive: choose again after every time unit
-static Result preemptive(const std::vector<Process>& input, int csTime, Rule rule, int aging) {
+static Result preemptive(const std::vector<Process>& input, int csTime, Rule rule) {
     std::vector<Work> procs = copyProcesses(input);
     std::vector<Block> gantt;
     int time = 0;
@@ -233,7 +220,7 @@ static Result preemptive(const std::vector<Process>& input, int csTime, Rule rul
             lastId = "";
             continue;
         }
-        Work* p = pickBest(ready, rule, time, aging);
+        Work* p = pickBest(ready, rule);
         time = contextSwitch(gantt, lastId, p->id, time, csTime);
         if (p->start == -1) p->start = time;
         addBlock(gantt, p->id, time, time + 1);
@@ -272,16 +259,9 @@ static void addArrivals(std::vector<Work*>& order, size_t& next, int time, std::
 
 Result fcfs(const std::vector<Process>& p, int csTime) { return nonPreemptive(p, csTime, BY_ARRIVAL); }
 Result sjf(const std::vector<Process>& p, int csTime) { return nonPreemptive(p, csTime, BY_BURST); }
-Result ljf(const std::vector<Process>& p, int csTime) { return nonPreemptive(p, csTime, BY_LONGEST_BURST); }
-Result hrrn(const std::vector<Process>& p, int csTime) { return nonPreemptive(p, csTime, BY_RESPONSE_RATIO); }
 Result priorityNP(const std::vector<Process>& p, int csTime) { return nonPreemptive(p, csTime, BY_PRIORITY); }
-Result srtf(const std::vector<Process>& p, int csTime) { return preemptive(p, csTime, BY_REMAINING, 1); }
-Result lrtf(const std::vector<Process>& p, int csTime) { return preemptive(p, csTime, BY_LONGEST_REMAINING, 1); }
-Result priorityP(const std::vector<Process>& p, int csTime) { return preemptive(p, csTime, BY_PRIORITY, 1); }
-
-Result priorityAging(const std::vector<Process>& p, int aging, int csTime) {
-    return preemptive(p, csTime, BY_AGED_PRIORITY, aging);
-}
+Result srtf(const std::vector<Process>& p, int csTime) { return preemptive(p, csTime, BY_REMAINING); }
+Result priorityP(const std::vector<Process>& p, int csTime) { return preemptive(p, csTime, BY_PRIORITY); }
 
 // Round Robin: run at most `quantum` units, then go to the back of the queue
 Result roundRobin(const std::vector<Process>& input, int quantum, int csTime) {
@@ -407,20 +387,16 @@ Result mlfq(const std::vector<Process>& input, int quantum, int csTime) {
     return buildResult(procs, gantt);
 }
 
-// list of all algorithms: key, name, uses quantum, uses aging
+// list of all algorithms: key, name, uses quantum
 const std::vector<AlgorithmInfo>& algorithms() {
     static const std::vector<AlgorithmInfo> list = {
-        {"fcfs", "FCFS", false, false},
-        {"sjf", "SJF (non-preemptive)", false, false},
-        {"srtf", "SRTF (preemptive SJF)", false, false},
-        {"ljf", "LJF (non-preemptive)", false, false},
-        {"lrtf", "LRTF (preemptive LJF)", false, false},
-        {"hrrn", "HRRN", false, false},
-        {"rr", "Round Robin", true, false},
-        {"pnp", "Priority (non-preemptive)", false, false},
-        {"pp", "Priority (preemptive)", false, false},
-        {"page", "Priority with aging", false, true},
-        {"mlfq", "MLFQ (3 queues)", true, false},
+        {"fcfs", "FCFS", false},
+        {"sjf", "SJF (non-preemptive)", false},
+        {"srtf", "SRTF (preemptive SJF)", false},
+        {"rr", "Round Robin", true},
+        {"pnp", "Priority (non-preemptive)", false},
+        {"pp", "Priority (preemptive)", false},
+        {"mlfq", "MLFQ (3 queues)", true},
     };
     return list;
 }
@@ -439,13 +415,9 @@ Result runAlgorithm(int index, const std::vector<Process>& p, const Options& o) 
         case 0: return fcfs(p, o.csTime);
         case 1: return sjf(p, o.csTime);
         case 2: return srtf(p, o.csTime);
-        case 3: return ljf(p, o.csTime);
-        case 4: return lrtf(p, o.csTime);
-        case 5: return hrrn(p, o.csTime);
-        case 6: return roundRobin(p, o.quantum, o.csTime);
-        case 7: return priorityNP(p, o.csTime);
-        case 8: return priorityP(p, o.csTime);
-        case 9: return priorityAging(p, o.aging, o.csTime);
+        case 3: return roundRobin(p, o.quantum, o.csTime);
+        case 4: return priorityNP(p, o.csTime);
+        case 5: return priorityP(p, o.csTime);
         default: return mlfq(p, o.quantum, o.csTime);
     }
 }

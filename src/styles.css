@@ -689,17 +689,13 @@ p {
 
 .params-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
 .params-grid .num-input {
   text-align: left;
   padding: 0 10px;
-}
-
-.param-full {
-  grid-column: 1 / -1;
 }
 
 .quantum-row {
@@ -1442,10 +1438,6 @@ p {
 }
 
 @media (max-width: 420px) {
-  .params-grid {
-    grid-template-columns: 1fr;
-  }
-
   .process-table thead th,
   .process-table tbody td {
     padding: 6px 6px;

@@ -1,6 +1,6 @@
 // check.mjs - compares the simulator with answers we worked out by hand.
 // Run with:  npm test
-import { fcfs, sjf, srtf, roundRobin, priorityNP, priorityP, ljf, lrtf, hrrn, priorityAging, mlfq } from "../src/scheduler.js";
+import { fcfs, sjf, srtf, roundRobin, priorityNP, priorityP, mlfq } from "../src/scheduler.js";
 
 // Test set A (4 processes, used in the report)
 const setA = [
@@ -18,7 +18,7 @@ const setB = [
   { id: "P4", arrival: 6, burst: 1, priority: 3 },
 ];
 
-// Test set C (HRRN and SJF choose differently at time 3)
+// Test set C (SJF chooses the shorter job P3 at time 3)
 const setC = [
   { id: "P1", arrival: 0, burst: 3, priority: 1 },
   { id: "P2", arrival: 1, burst: 6, priority: 1 },
@@ -60,19 +60,11 @@ const tests = [
   ["B Priority NP", priorityNP(setB), "P1 0-3 | IDLE 3-5 | P2 5-7 | P3 7-9 | P4 9-10", 1.25, 3.25, 1.25, 2],
   ["B Priority P", priorityP(setB), "P1 0-3 | IDLE 3-5 | P2 5-7 | P3 7-9 | P4 9-10", 1.25, 3.25, 1.25, 2],
 
-  // extra algorithms on set A
-  ["A LJF", ljf(setA), "P1 0-5 | P3 5-13 | P4 13-19 | P2 19-22", 7.75, 13.25, 7.75, 3],
-  ["A LRTF", lrtf(setA),
-    "P1 0-2 | P3 2-5 | P4 5-6 | P3 6-7 | P4 7-8 | P3 8-9 | P4 9-10 | P1 10-11 | P2 11-12 | P3 12-13 | P4 13-14 | P1 14-15 | P2 15-16 | P3 16-17 | P4 17-18 | P1 18-19 | P2 19-20 | P3 20-21 | P4 21-22",
-    13.5, 19.0, 3.0, 18],
-  ["A HRRN", hrrn(setA), "P1 0-5 | P2 5-8 | P4 8-14 | P3 14-22", 5.25, 10.75, 5.25, 3],
-  ["A Priority aging=5", priorityAging(setA, 5),
-    "P1 0-1 | P2 1-2 | P3 2-7 | P2 7-9 | P3 9-11 | P1 11-14 | P3 14-15 | P1 15-16 | P4 16-22", 8.5, 14.0, 3.25, 8],
+  // MLFQ on set A
   ["A MLFQ q=2", mlfq(setA, 2),
     "P1 0-2 | P2 2-4 | P3 4-6 | P4 6-8 | P1 8-11 | P2 11-12 | P3 12-16 | P4 16-20 | P3 20-22", 9.25, 14.75, 1.5, 8],
 
-  // set C: HRRN picks the long waiting job P2 at time 3, where SJF would pick P3
-  ["C HRRN", hrrn(setC), "P1 0-3 | P2 3-9 | P4 9-10 | P3 10-12", 3.25, 6.25, 3.25, 3],
+  // set C: SJF picks the shorter job P3 at time 3
   ["C SJF", sjf(setC), "P1 0-3 | P3 3-5 | P4 5-6 | P2 6-12", 1.25, 4.25, 1.25, 3],
 
   // set D: P2 arrives in the top MLFQ queue and preempts P1, which is running in the second queue

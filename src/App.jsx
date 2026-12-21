@@ -5,7 +5,6 @@ import {
   MAX_PROCESSES,
   MAX_QUANTUM,
   MAX_CS,
-  MAX_AGING,
   GROUP_MEMBERS,
   ALGO_DESCRIPTIONS,
   readInput,
@@ -28,7 +27,6 @@ export default function App() {
   const [algo, setAlgo] = useState("fcfs");
   const [quantum, setQuantum] = useState("2");
   const [csTime, setCsTime] = useState("0");
-  const [aging, setAging] = useState("5");
   const [view, setView] = useState(null);
   const [theme, setTheme] = useState(() => {
     try {
@@ -48,8 +46,8 @@ export default function App() {
   }, [theme]);
 
   const input = useMemo(
-    () => readInput(rows, quantum, csTime, aging),
-    [rows, quantum, csTime, aging],
+    () => readInput(rows, quantum, csTime),
+    [rows, quantum, csTime],
   );
 
   const selectedAlgo = useMemo(
@@ -129,7 +127,7 @@ export default function App() {
             Operating Systems (CSC 320) · BS(CS)-5B · Bahria University Islamabad
           </p>
           <p className="app-intro">
-            Compare 11 CPU scheduling algorithms with proportional Gantt timelines, step-by-step playback, and context-switch overhead analysis.
+            Compare 7 CPU scheduling algorithms with proportional Gantt timelines, step-by-step playback, and context-switch overhead analysis.
           </p>
         </div>
 
@@ -164,8 +162,6 @@ export default function App() {
           onAlgoChange={setAlgo}
           quantum={quantum}
           onQuantumChange={setQuantum}
-          aging={aging}
-          onAgingChange={setAging}
           csTime={csTime}
           onCsTimeChange={setCsTime}
           view={view}
@@ -174,7 +170,6 @@ export default function App() {
           error={showError ? input.error : null}
           hasView={view !== null}
           maxQuantum={MAX_QUANTUM}
-          maxAging={MAX_AGING}
           maxCs={MAX_CS}
         />
       </div>

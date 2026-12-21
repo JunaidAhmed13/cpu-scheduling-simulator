@@ -224,7 +224,6 @@ void printRun(const AlgorithmInfo& algo, const Options& o, const std::vector<Pro
               const Result& r) {
     std::string settings = "context switch time = " + std::to_string(o.csTime);
     if (algo.usesQuantum) settings = "quantum = " + std::to_string(o.quantum) + ", " + settings;
-    if (algo.usesAging) settings = "aging = " + std::to_string(o.aging) + ", " + settings;
 
     std::cout << "\n" << paint("\033[1;36m", "=== " + algo.name + " ===") << "  (" << settings << ")\n\n";
     printGantt(r, procs);
@@ -264,7 +263,7 @@ void printComparison(const std::vector<CompareRow>& rows, const Options& o) {
     double best = bestWaiting(rows);
     std::vector<size_t> w = {2, 25, 9, 6, 7, 6, 6, 3, 5};
     std::cout << "\n" << bold("Comparison of all algorithms") << "  (quantum = " << o.quantum
-              << ", aging = " << o.aging << ", context switch time = " << o.csTime << ")\n";
+              << ", context switch time = " << o.csTime << ")\n";
     std::cout << border(w) << "\n"
               << headRow({"#", "Algorithm", "Child PID", "Avg WT", "Avg TAT", "Avg RT", "CPU %", "CS", "Total"}, w)
               << "\n" << border(w) << "\n";

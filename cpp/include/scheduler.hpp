@@ -1,5 +1,5 @@
 // CPU Scheduling Simulator - Sadiq, Malik Junaid Ahmed, Bilawal (CSC 320)
-// scheduler.hpp - data types and the 11 scheduling algorithms.
+// scheduler.hpp - data types and the 7 scheduling algorithms.
 //
 // A process has an id ("P1"), an arrival time, a burst time and a priority.
 // Lower priority number = higher priority.
@@ -54,20 +54,15 @@ struct Result {
 struct Options {
     int quantum = 2;  // used by RR and MLFQ
     int csTime = 0;   // context switch time
-    int aging = 5;    // used by Priority with aging
 };
 
 // the algorithms
 Result fcfs(const std::vector<Process>& p, int csTime = 0);
 Result sjf(const std::vector<Process>& p, int csTime = 0);
 Result srtf(const std::vector<Process>& p, int csTime = 0);
-Result ljf(const std::vector<Process>& p, int csTime = 0);
-Result lrtf(const std::vector<Process>& p, int csTime = 0);
-Result hrrn(const std::vector<Process>& p, int csTime = 0);
 Result roundRobin(const std::vector<Process>& p, int quantum, int csTime = 0);
 Result priorityNP(const std::vector<Process>& p, int csTime = 0);
 Result priorityP(const std::vector<Process>& p, int csTime = 0);
-Result priorityAging(const std::vector<Process>& p, int aging = 5, int csTime = 0);
 Result mlfq(const std::vector<Process>& p, int quantum, int csTime = 0);
 
 // list of algorithms (same order and keys as the web version)
@@ -75,7 +70,6 @@ struct AlgorithmInfo {
     std::string key;
     std::string name;
     bool usesQuantum;
-    bool usesAging;
 };
 const std::vector<AlgorithmInfo>& algorithms();
 
